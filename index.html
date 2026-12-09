@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Tasks</title>
+    <meta name="description" content="A personal task tracker with folders, a calendar and a focus timer." />
+    <meta name="theme-color" content="#1f1f1f" />
+    <meta name="color-scheme" content="dark light" />
+
+    <!-- Installable app (PWA) -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tasks" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Apply the saved light/dark choice before anything is drawn (no flash). -->
+    <script>
+      ;(function () {
+        var theme = 'dark'
+        try {
+          if (localStorage.getItem('tt.theme') === 'light') theme = 'light'
+        } catch (e) {}
+        var root = document.documentElement
+        root.classList.add(theme)
+        root.style.colorScheme = theme
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#1f1f1f')
+      })()
+    </script>
+  </head>
+  <body>
+    <noscript>This app needs JavaScript turned on.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
