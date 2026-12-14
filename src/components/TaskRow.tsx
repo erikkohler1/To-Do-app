@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useData } from '../context/DataContext'
 import { useNow } from '../context/NowContext'
 import { formatDue } from '../lib/format'
-import { effectivePriority, isForcedHigh, isOverdue, PRIORITY_LABEL } from '../lib/priority'
+import { effectivePriority, isOverdue, PRIORITY_LABEL, priorityLockReason } from '../lib/priority'
 import type { Task } from '../lib/types'
 import { Icon } from './Icon'
 import { CompleteCheckbox, OverdueTag, TimeVsEstimate } from './TaskBits'
@@ -16,7 +16,7 @@ export function TaskRow({ task, showLocation }: { task: Task; showLocation?: str
   const done = Boolean(task.completed_at)
   const priority = effectivePriority(task, now)
   const overdue = isOverdue(task, now)
-  const forced = isForcedHigh(task, now)
+  const forced = priorityLockReason(task, now)
 
   return (
     <li
@@ -43,12 +43,12 @@ export function TaskRow({ task, showLocation }: { task: Task; showLocation?: str
             <span className={`inline-flex items-center gap-1 font-medium ${PRIORITY_STYLE[priority].text}`}>
               {forced ? <Icon name="lock" className="h-3 w-3" /> : <span className={`h-2 w-2 rounded-full ${PRIORITY_STYLE[priority].bar}`} />}
               {PRIORITY_LABEL[priority]}
-              {forced && <span className="sr-only"> (due soon, locked)</span>}
+              {forced && <span className="sr-only"> ({forced}, locked)</span>}
             </span>
           )}
           {task.due_date && (
             <span className={overdue ? 'font-medium text-high' : undefined}>
-              <span className="sr-only">Due </span>
+              {task.date_type === 'do' ? 'Do: ' : <span className="sr-only">Due </span>}
               {formatDue(task.due_date, task.due_time, now)}
             </span>
           )}

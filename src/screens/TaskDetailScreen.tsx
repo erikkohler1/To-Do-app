@@ -141,8 +141,8 @@ export function TaskDetailScreen() {
           <DetailRow icon="folder" label="Category and folder">
             {locationLabel(folders, task.category, task.folder_id)}
           </DetailRow>
-          <DetailRow icon="calendar" label="Due">
-            {task.due_date ? formatDue(task.due_date, task.due_time, now) : <span className="text-ink-subtle">No due date</span>}
+          <DetailRow icon="calendar" label={task.due_date && task.date_type === 'do' ? 'Do' : 'Due'}>
+            {task.due_date ? formatDue(task.due_date, task.due_time, now) : <span className="text-ink-subtle">No date</span>}
           </DetailRow>
           <DetailRow icon="clock" label="Estimated vs. focused">
             <span className="tabular">

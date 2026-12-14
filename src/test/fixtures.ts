@@ -11,6 +11,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     name: `Task ${counter}`,
     notes: '',
     due_date: null,
+    date_type: 'due',
     due_time: null,
     estimate_minutes: null,
     priority: 'medium',

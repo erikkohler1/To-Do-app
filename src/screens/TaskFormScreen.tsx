@@ -17,7 +17,7 @@ import { formatBytes } from '../lib/format'
 import { normalizeUrl } from '../lib/links'
 import { PRIORITY_LABEL, priorityLockReason } from '../lib/priority'
 import { KEYS, readJSON, writeJSON } from '../lib/storage'
-import type { Priority, Task, TaskFile, TaskInput } from '../lib/types'
+import type { DateType, Priority, Task, TaskFile, TaskInput } from '../lib/types'
 import { uuid } from '../lib/uuid'
 
 interface LinkDraft {
@@ -31,6 +31,11 @@ interface NewFile {
   key: string
   file: File
 }
+
+const DATE_TYPE_OPTIONS = [
+  { id: 'due' as const, label: 'Due date' },
+  { id: 'do' as const, label: 'Do date' },
+]
 
 const PRIORITY_OPTIONS = [
   { id: 'low' as const, label: 'Low', className: 'bg-low-chip text-on-low-chip' },
@@ -96,6 +101,7 @@ function TaskForm({ task }: { task?: Task }) {
   const [name, setName] = useState(task?.name ?? '')
   const [location, setLocation] = useState<Location>(initialLocation)
   const [dueDate, setDueDate] = useState(task?.due_date ?? (presetDue && isDateKey(presetDue) ? presetDue : ''))
+  const [dateType, setDateType] = useState<DateType>(task?.date_type ?? 'due')
   const [dueTime, setDueTime] = useState(task?.due_time ?? '')
   const [hours, setHours] = useState(task?.estimate_minutes ? String(Math.floor(task.estimate_minutes / 60)) : '')
   const [minutes, setMinutes] = useState(task?.estimate_minutes ? String(task.estimate_minutes % 60) : '')
@@ -114,7 +120,12 @@ function TaskForm({ task }: { task?: Task }) {
   const [estimateError, setEstimateError] = useState('')
 
   const lockReason = priorityLockReason(
-    { due_date: dueDate || null, due_time: dueDate && dueTime ? dueTime : null, completed_at: task?.completed_at ?? null },
+    {
+      due_date: dueDate || null,
+      date_type: dateType,
+      due_time: dueDate && dueTime ? dueTime : null,
+      completed_at: task?.completed_at ?? null,
+    },
     now,
   )
 
@@ -170,6 +181,7 @@ function TaskForm({ task }: { task?: Task }) {
       folder_id: location.folderId,
       notes,
       due_date: dueDate || null,
+      date_type: dueDate ? dateType : 'due',
       due_time: dueDate && dueTime ? dueTime : null,
       estimate_minutes: total > 0 ? total : null,
       priority,
@@ -254,8 +266,17 @@ function TaskForm({ task }: { task?: Task }) {
           </button>
         </Field>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Due date (optional)" htmlFor="task-due">
+        <div className="flex flex-col gap-4">
+          <Field
+            label={dateType === 'do' ? 'Do date (optional)' : 'Due date (optional)'}
+            htmlFor="task-due"
+            hint={
+              dateType === 'do'
+                ? 'The day you plan to do it. High priority from that day on.'
+                : 'The deadline. High priority from the day before.'
+            }
+          >
+            <Segmented label="Date type" value={dateType} options={DATE_TYPE_OPTIONS} onChange={setDateType} />
             <div className="flex items-center gap-1">
               <input
                 id="task-due"
@@ -272,14 +293,14 @@ function TaskForm({ task }: { task?: Task }) {
                     setDueDate('')
                     setDueTime('')
                   }}
-                  aria-label="Clear due date"
+                  aria-label="Clear date"
                 >
                   <Icon name="close" />
                 </button>
               )}
             </div>
           </Field>
-          <Field label="Time (optional)" htmlFor="task-time" hint={!dueDate ? 'Pick a due date first.' : undefined}>
+          <Field label="Time (optional)" htmlFor="task-time" hint={!dueDate ? 'Pick a date first.' : undefined}>
             <div className="flex items-center gap-1">
               <input
                 id="task-time"
@@ -345,8 +366,10 @@ function TaskForm({ task }: { task?: Task }) {
                 <PriorityPill priority="high" note={lockReason} />
               </div>
               <p className="text-xs text-ink-muted">
-                Tasks due today, tomorrow or earlier are always High. Your pick ({PRIORITY_LABEL[priority]})
-                comes back if the due date moves later.
+                {dateType === 'do'
+                  ? 'Tasks with a do date of today or earlier are always High.'
+                  : 'Tasks due today, tomorrow or earlier are always High.'}{' '}
+                Your pick ({PRIORITY_LABEL[priority]}) comes back if the date moves later.
               </p>
             </div>
           ) : (

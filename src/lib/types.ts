@@ -17,6 +17,9 @@ export const PRIORITIES: ReadonlyArray<{ id: Priority; label: string }> = [
   { id: 'high', label: 'High' },
 ]
 
+/** "due" = a deadline, "do" = the day you plan to do it. */
+export type DateType = 'due' | 'do'
+
 export interface Folder {
   id: string
   category: Category
@@ -48,6 +51,8 @@ export interface Task {
   notes: string
   /** Local calendar date, "YYYY-MM-DD" */
   due_date: string | null
+  /** Whether due_date is a deadline or a planned day. */
+  date_type: DateType
   /** Local time, "HH:MM" */
   due_time: string | null
   estimate_minutes: number | null
@@ -67,6 +72,8 @@ export interface TaskInput {
   folder_id: string | null
   notes: string
   due_date: string | null
+  /** Whether due_date is a deadline or a planned day. */
+  date_type: DateType
   due_time: string | null
   estimate_minutes: number | null
   priority: Priority

@@ -48,6 +48,18 @@ describe('forced-high rule', () => {
     expect(effectivePriority(moved, NOW)).toBe('medium')
   })
 
+  it('a "do" date forces High on the day itself, not the day before', () => {
+    const task = makeTask({ priority: 'low', due_date: '2026-12-09', date_type: 'do' })
+    expect(effectivePriority(task, new Date(2026, 11, 8, 23, 59))).toBe('low')
+    expect(priorityLockReason(task, new Date(2026, 11, 8, 23, 59))).toBeNull()
+    const thatDay = new Date(2026, 11, 9, 0, 1)
+    expect(effectivePriority(task, thatDay)).toBe('high')
+    expect(priorityLockReason(task, thatDay)).toBe('do today')
+    // Missed it: stays High and shows Overdue until it is done or moved.
+    expect(effectivePriority(task, new Date(2026, 11, 10, 9, 0))).toBe('high')
+    expect(isOverdue(task, new Date(2026, 11, 10, 9, 0))).toBe(true)
+  })
+
   it('updates on its own as days pass', () => {
     const task = makeTask({ priority: 'low', due_date: '2026-12-10' })
     const lateTuesday = new Date(2026, 11, 8, 23, 59)

@@ -50,6 +50,24 @@ describe('<TaskFormScreen>', () => {
     expect(files).toEqual([])
   })
 
+  it('a "do" date for tomorrow does not lock the priority, and is saved', async () => {
+    const user = userEvent.setup()
+    const { data } = renderScreen(<TaskFormScreen />, { route: '/tasks/new', path: '/tasks/new' })
+    await user.type(screen.getByLabelText('Name'), 'Laundry')
+    fireEvent.change(screen.getByLabelText('Due date (optional)'), { target: { value: '2026-12-09' } })
+    expect(screen.getByText('(due soon)')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'Do date' }))
+    expect(screen.queryByText('(due soon)')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Medium' })).toHaveAttribute('aria-checked', 'true')
+
+    fireEvent.change(screen.getByLabelText('Do date (optional)'), { target: { value: '2026-12-08' } })
+    expect(screen.getByText('(do today)')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Add task' }))
+    expect(vi.mocked(data.createTask).mock.calls[0][0]).toMatchObject({ due_date: '2026-12-08', date_type: 'do' })
+  })
+
   it('validates links and rejects files over 50 MB with a friendly message', async () => {
     const user = userEvent.setup()
     renderScreen(<TaskFormScreen />, { route: '/tasks/new', path: '/tasks/new' })

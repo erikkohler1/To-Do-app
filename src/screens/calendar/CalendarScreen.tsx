@@ -294,14 +294,14 @@ export function CalendarScreen() {
           />
         )}
         <p className="px-4 pt-3 text-xs text-ink-subtle">
-          Shows unfinished tasks that have a due date. Swipe left or right to move.
+          Shows unfinished tasks that have a due or do date. Swipe left or right to move.
         </p>
       </main>
 
       {pickedDay && (
         <Modal title={formatLongDate(pickedDay)} onClose={() => setPickedDay(null)} wide>
           {(byDay.get(pickedDay) ?? []).length === 0 ? (
-            <p className="py-4 text-ink-muted">Nothing due this day.</p>
+            <p className="py-4 text-ink-muted">Nothing on this day.</p>
           ) : (
             <ul className="-mx-2 flex flex-col">
               {(byDay.get(pickedDay) ?? []).map((task) => (

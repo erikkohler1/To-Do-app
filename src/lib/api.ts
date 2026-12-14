@@ -78,7 +78,7 @@ export function rowToTask(row: TaskRow): Task {
 }
 
 const TASK_COLUMNS =
-  'id, category, folder_id, name, notes, due_date, due_time, estimate_minutes, priority, links, completed_at, created_at, updated_at, task_files(id, task_id, storage_path, file_name, size_bytes, mime_type, created_at)'
+  'id, category, folder_id, name, notes, due_date, date_type, due_time, estimate_minutes, priority, links, completed_at, created_at, updated_at, task_files(id, task_id, storage_path, file_name, size_bytes, mime_type, created_at)'
 
 const FOLDER_COLUMNS = 'id, category, parent_id, name, created_at'
 
@@ -121,6 +121,7 @@ function inputToRow(input: TaskInput) {
     folder_id: input.folder_id,
     notes: input.notes,
     due_date: input.due_date,
+    date_type: input.date_type,
     due_time: input.due_date ? input.due_time : null,
     estimate_minutes: input.estimate_minutes,
     priority: input.priority,
