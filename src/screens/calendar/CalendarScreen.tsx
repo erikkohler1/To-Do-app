@@ -32,7 +32,8 @@ const VIEWS = [
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 function Chip({ task, now, onClick }: { task: Task; now: Date; onClick?: () => void }) {
-  const style = PRIORITY_STYLE[effectivePriority(task, now)].chip
+  const done = Boolean(task.completed_at)
+  const style = done ? 'bg-raised text-ink-muted line-through' : PRIORITY_STYLE[effectivePriority(task, now)].chip
   const className = `block w-full truncate rounded px-1 py-0.5 text-left text-[11px] font-medium leading-tight sm:px-1.5 sm:text-xs ${style}`
   if (!onClick) {
     return (
@@ -42,7 +43,7 @@ function Chip({ task, now, onClick }: { task: Task; now: Date; onClick?: () => v
     )
   }
   return (
-    <button type="button" className={className} onClick={onClick} title={task.name} aria-label={`Open “${task.name}”`}>
+    <button type="button" className={className} onClick={onClick} title={task.name} aria-label={`Open “${task.name}”${done ? ' (completed)' : ''}`}>
       {task.name}
     </button>
   )
@@ -178,7 +179,7 @@ function YearView({
             className="flex flex-col justify-start rounded-xl p-1.5 text-left hover:bg-raised/60"
             aria-label={`${month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}: ${total} ${
               total === 1 ? 'task' : 'tasks'
-            } due. Open month`}
+            }. Open month`}
           >
             <span
               className={`mb-1 block px-1 text-sm font-medium ${
@@ -294,7 +295,8 @@ export function CalendarScreen() {
           />
         )}
         <p className="px-4 pt-3 text-xs text-ink-subtle">
-          Shows unfinished tasks that have a due or do date. Swipe left or right to move.
+          Tasks without a date show on today until you complete them, then stay on the day you finished. Swipe left or
+          right to move.
         </p>
       </main>
 

@@ -3,7 +3,7 @@
 A phone-first task tracker you can install on your iPhone's Home Screen.
 
 - **Today** — every unfinished task, grouped by Personal / Work/School and your folders (as deep as you like), sorted High → Medium → Low, with time totals per folder.
-- **Calendar** — Week / Month / Year views in the style of Google Calendar.
+- **Calendar** — Week / Month / Year views in the style of Google Calendar. Tasks without a date show on today and move along each day until you complete them; then they stay, crossed out, on the day you finished.
 - **Focus** — a countdown or Pomodoro timer with calm landscape backgrounds; it tracks how long you actually spent on each task.
 - **Settings** — manage folders, switch light/dark mode, sign out.
 - **Forced-high rule** — anything not done and due today, tomorrow, or earlier always shows as High. If you mark the date as a "do" date (the day you plan to do it) instead of a "due" date, it only becomes High on the day itself (your own pick comes back if you move the date later). Overdue tasks get a red "Overdue" tag.

@@ -21,16 +21,33 @@ describe('calendar helpers', () => {
     expect(monthWeeks(new Date(2026, 1, 1))).toHaveLength(4) // Feb 2026 starts on Sunday
   })
 
-  it('only unfinished tasks with a due date appear, High first', () => {
+  it('dated tasks show on their date until done, High first', () => {
     const tasks = [
       makeTask({ name: 'low', priority: 'low', due_date: '2026-12-20' }),
       makeTask({ name: 'high', priority: 'high', due_date: '2026-12-20' }),
       makeTask({ name: 'done', due_date: '2026-12-20', completed_at: '2026-12-01T00:00:00Z' }),
-      makeTask({ name: 'no date' }),
     ]
     const map = tasksByDay(tasks, NOW)
     expect([...map.keys()]).toEqual(['2026-12-20'])
     expect(map.get('2026-12-20')!.map((t) => t.name)).toEqual(['high', 'low'])
+  })
+
+  it('a task without a date follows today until it is completed, then stays on that day', () => {
+    const open = makeTask({ name: 'no date' })
+    const nextDay = new Date(2026, 11, 9, 0, 5)
+    expect([...tasksByDay([open], NOW).keys()]).toEqual(['2026-12-08'])
+    expect([...tasksByDay([open], nextDay).keys()]).toEqual(['2026-12-09'])
+
+    // Completed late in the evening, local time.
+    const done = { ...open, completed_at: new Date(2026, 11, 9, 23, 30).toISOString() }
+    expect([...tasksByDay([done], new Date(2026, 11, 20, 10)).keys()]).toEqual(['2026-12-09'])
+  })
+
+  it('completed tasks come last on their day', () => {
+    const done = makeTask({ name: 'done', priority: 'high', completed_at: NOW.toISOString() })
+    const open = makeTask({ name: 'open', priority: 'low' })
+    const due = makeTask({ name: 'due today', priority: 'low', due_date: '2026-12-08' })
+    expect(tasksByDay([done, open, due], NOW).get('2026-12-08')!.map((t) => t.name)).toEqual(['due today', 'open', 'done'])
   })
 
   it('titles and navigation', () => {

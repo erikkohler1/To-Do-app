@@ -32,18 +32,32 @@ export function monthWeeks(anchor: Date): Date[][] {
 }
 
 /**
- * Unfinished tasks with a due date, grouped by date key. Each day's list is
- * sorted High first (effective priority), then by time.
+ * The day a task sits on in the calendar, or null when it is not shown.
+ * - With a date: that date, until it is done (then it leaves the calendar).
+ * - Without a date: today, moving along every day until it is done. Then it
+ *   stays on the day it was completed.
+ */
+export function calendarDay(task: Task, now: Date): DateKey | null {
+  if (task.due_date) return task.completed_at ? null : task.due_date
+  return toDateKey(task.completed_at ? new Date(task.completed_at) : now)
+}
+
+/**
+ * Tasks grouped by their calendar day. Each day's list is sorted High first
+ * (effective priority), then by time, with completed tasks at the end.
  */
 export function tasksByDay(tasks: Task[], now: Date): Map<DateKey, Task[]> {
   const map = new Map<DateKey, Task[]>()
   for (const task of tasks) {
-    if (task.completed_at || !task.due_date) continue
-    const list = map.get(task.due_date) ?? []
+    const day = calendarDay(task, now)
+    if (!day) continue
+    const list = map.get(day) ?? []
     list.push(task)
-    map.set(task.due_date, list)
+    map.set(day, list)
   }
-  for (const list of map.values()) list.sort((a, b) => compareTasks(a, b, now))
+  for (const list of map.values()) {
+    list.sort((a, b) => Number(!!a.completed_at) - Number(!!b.completed_at) || compareTasks(a, b, now))
+  }
   return map
 }
 
