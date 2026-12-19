@@ -2,14 +2,20 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 
 type ToastKind = 'info' | 'error'
 
+interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
 interface Toast {
   id: number
   message: string
   kind: ToastKind
+  action?: ToastAction
 }
 
 interface ToastContextValue {
-  showToast: (message: string, kind?: ToastKind) => void
+  showToast: (message: string, kind?: ToastKind, action?: ToastAction) => void
 }
 
 const ToastContext = createContext<ToastContextValue>({ showToast: () => {} })
@@ -22,10 +28,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), [])
 
   const showToast = useCallback(
-    (message: string, kind: ToastKind = 'info') => {
+    (message: string, kind: ToastKind = 'info', action?: ToastAction) => {
       const id = nextId.current++
-      setToasts((list) => [...list.slice(-2), { id, message, kind }])
-      window.setTimeout(() => dismiss(id), kind === 'error' ? 6000 : 3500)
+      setToasts((list) => [...list.slice(-2), { id, message, kind, action }])
+      window.setTimeout(() => dismiss(id), action ? 8000 : kind === 'error' ? 6000 : 3500)
     },
     [dismiss],
   )
@@ -49,6 +55,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             }`}
           >
             <span className="flex-1">{toast.message}</span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick()
+                  dismiss(toast.id)
+                }}
+                className="-my-1 rounded-md px-2 py-1 font-medium underline underline-offset-2"
+              >
+                {toast.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dismiss(toast.id)}

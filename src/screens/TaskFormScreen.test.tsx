@@ -68,6 +68,53 @@ describe('<TaskFormScreen>', () => {
     expect(vi.mocked(data.createTask).mock.calls[0][0]).toMatchObject({ due_date: '2026-12-08', date_type: 'do' })
   })
 
+  it('a do date can repeat every 2 weeks; a new one rests at Low', async () => {
+    const user = userEvent.setup()
+    const { data } = renderScreen(<TaskFormScreen />, { route: '/tasks/new', path: '/tasks/new' })
+    await user.type(screen.getByLabelText('Name'), 'Weigh in')
+    expect(screen.queryByRole('radio', { name: 'Repeats' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Do date' }))
+    await user.click(screen.getByRole('radio', { name: 'Repeats' }))
+
+    await user.click(screen.getByRole('button', { name: 'Add task' }))
+    expect(screen.getByText('Pick the first do date above.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Do date (optional)'), { target: { value: '2026-12-08' } })
+    fireEvent.change(screen.getByLabelText('Repeat every'), { target: { value: '53' } })
+    await user.click(screen.getByRole('button', { name: 'Add task' }))
+    expect(screen.getByText(/up to 365 days or 52 weeks/)).toBeInTheDocument()
+    expect(data.createTask).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Repeat every'), { target: { value: '2' } })
+    // Locked today, but the resting priority can still be chosen.
+    expect(screen.getByText('(do today)')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Low' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText(/^Every 2 weeks\. High on the do date until you check it off, then Low until/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Add task' }))
+    expect(vi.mocked(data.createTask).mock.calls[0][0]).toMatchObject({
+      due_date: '2026-12-08',
+      date_type: 'do',
+      repeat_days: 14,
+      priority: 'low',
+    })
+  })
+
+  it('switching a repeating task back to a due date stops the repeat', async () => {
+    const user = userEvent.setup()
+    const task = makeTask({ id: 't1', due_date: '2026-12-20', date_type: 'do', repeat_days: 10 })
+    const { data } = renderScreen(<TaskFormScreen />, {
+      route: '/tasks/t1/edit',
+      path: '/tasks/:id/edit',
+      data: mockData({ tasks: [task] }),
+    })
+    expect(screen.getByLabelText('Repeat every')).toHaveValue(10)
+    expect(screen.getByRole('radio', { name: 'Days' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('radio', { name: 'Due date' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(vi.mocked(data.updateTask).mock.calls[0][1]).toMatchObject({ date_type: 'due', repeat_days: null })
+  })
+
   it('validates links and rejects files over 50 MB with a friendly message', async () => {
     const user = userEvent.setup()
     renderScreen(<TaskFormScreen />, { route: '/tasks/new', path: '/tasks/new' })

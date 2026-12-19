@@ -12,6 +12,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     notes: '',
     due_date: null,
     date_type: 'due',
+    repeat_days: null,
     due_time: null,
     estimate_minutes: null,
     priority: 'medium',

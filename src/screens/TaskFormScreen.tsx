@@ -13,9 +13,10 @@ import { friendlyError } from '../lib/api'
 import { isDateKey } from '../lib/dates'
 import { fileSizeError } from '../lib/files'
 import { locationLabel } from '../lib/folders'
-import { formatBytes } from '../lib/format'
+import { formatBytes, formatDue } from '../lib/format'
 import { normalizeUrl } from '../lib/links'
 import { PRIORITY_LABEL, priorityLockReason } from '../lib/priority'
+import { formatRepeat, MAX_REPEAT_DAYS, nextRepeatDate } from '../lib/repeat'
 import { KEYS, readJSON, writeJSON } from '../lib/storage'
 import type { DateType, Priority, Task, TaskFile, TaskInput } from '../lib/types'
 import { uuid } from '../lib/uuid'
@@ -35,6 +36,16 @@ interface NewFile {
 const DATE_TYPE_OPTIONS = [
   { id: 'due' as const, label: 'Due date' },
   { id: 'do' as const, label: 'Do date' },
+]
+
+const REPEAT_OPTIONS = [
+  { id: 'no' as const, label: 'Doesn’t repeat' },
+  { id: 'yes' as const, label: 'Repeats' },
+]
+
+const REPEAT_UNITS = [
+  { id: 'days' as const, label: 'Days' },
+  { id: 'weeks' as const, label: 'Weeks' },
 ]
 
 const PRIORITY_OPTIONS = [
@@ -103,9 +114,16 @@ function TaskForm({ task }: { task?: Task }) {
   const [dueDate, setDueDate] = useState(task?.due_date ?? (presetDue && isDateKey(presetDue) ? presetDue : ''))
   const [dateType, setDateType] = useState<DateType>(task?.date_type ?? 'due')
   const [dueTime, setDueTime] = useState(task?.due_time ?? '')
+  const savedRepeat = task?.repeat_days ?? null
+  const [repeats, setRepeats] = useState(savedRepeat !== null)
+  const [repeatUnit, setRepeatUnit] = useState<'days' | 'weeks'>(savedRepeat && savedRepeat % 7 ? 'days' : 'weeks')
+  const [repeatCount, setRepeatCount] = useState(
+    savedRepeat ? String(savedRepeat % 7 ? savedRepeat : savedRepeat / 7) : '1',
+  )
+  const [repeatError, setRepeatError] = useState('')
   const [hours, setHours] = useState(task?.estimate_minutes ? String(Math.floor(task.estimate_minutes / 60)) : '')
   const [minutes, setMinutes] = useState(task?.estimate_minutes ? String(task.estimate_minutes % 60) : '')
-  const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium')
+  const [pickedPriority, setPickedPriority] = useState<Priority | null>(task?.priority ?? null)
   const [notes, setNotes] = useState(task?.notes ?? '')
   const [links, setLinks] = useState<LinkDraft[]>(
     () => task?.links.map((l) => ({ key: uuid(), url: l.url, label: l.label })) ?? [],
@@ -128,6 +146,18 @@ function TaskForm({ task }: { task?: Task }) {
     },
     now,
   )
+
+  const repeatOn = dateType === 'do' && repeats
+  const repeatTotal = Number(repeatCount) * (repeatUnit === 'weeks' ? 7 : 1)
+  const repeatValid = Number.isInteger(repeatTotal) && repeatTotal >= 1 && repeatTotal <= MAX_REPEAT_DAYS
+
+  // A repeating task rests between its days, so a new one starts out Low.
+  const priority = pickedPriority ?? (repeatOn ? 'low' : 'medium')
+
+  const changeRepeats = (value: 'yes' | 'no') => {
+    setRepeats(value === 'yes')
+    setRepeatError('')
+  }
 
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
@@ -165,6 +195,14 @@ function TaskForm({ task }: { task?: Task }) {
       ok = false
     } else setEstimateError('')
 
+    if (repeatOn && !dueDate) {
+      setRepeatError('Pick the first do date above.')
+      ok = false
+    } else if (repeatOn && !repeatValid) {
+      setRepeatError('Use a whole number, up to 365 days or 52 weeks.')
+      ok = false
+    } else setRepeatError('')
+
     const checkedLinks = links.map((l) => {
       if (!l.url.trim()) return { ...l, error: undefined }
       const url = normalizeUrl(l.url)
@@ -182,6 +220,7 @@ function TaskForm({ task }: { task?: Task }) {
       notes,
       due_date: dueDate || null,
       date_type: dueDate ? dateType : 'due',
+      repeat_days: dueDate && repeatOn ? repeatTotal : null,
       due_time: dueDate && dueTime ? dueTime : null,
       estimate_minutes: total > 0 ? total : null,
       priority,
@@ -300,6 +339,38 @@ function TaskForm({ task }: { task?: Task }) {
               )}
             </div>
           </Field>
+          {dateType === 'do' && (
+            <Field
+              label="Repeat"
+              hint={
+                repeatOn && dueDate && repeatValid
+                  ? `${formatRepeat(repeatTotal)}. High on the do date until you check it off, then ${PRIORITY_LABEL[priority]} until ${formatDue(nextRepeatDate(dueDate, repeatTotal, now), null, now)}.`
+                  : undefined
+              }
+            >
+              <Segmented label="Repeat" value={repeats ? 'yes' : 'no'} options={REPEAT_OPTIONS} onChange={changeRepeats} />
+              {repeats && (
+                <div className="flex items-center gap-2">
+                  <span className="text-ink-muted">Every</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={repeatUnit === 'weeks' ? 52 : MAX_REPEAT_DAYS}
+                    className={`${inputClass} w-20!`}
+                    value={repeatCount}
+                    onChange={(e) => setRepeatCount(e.target.value)}
+                    aria-label="Repeat every"
+                    aria-invalid={Boolean(repeatError)}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Segmented label="Repeat unit" value={repeatUnit} options={REPEAT_UNITS} onChange={setRepeatUnit} />
+                  </div>
+                </div>
+              )}
+              {repeatError && <p className="text-sm text-high">{repeatError}</p>}
+            </Field>
+          )}
           <Field label="Time (optional)" htmlFor="task-time" hint={!dueDate ? 'Pick a date first.' : undefined}>
             <div className="flex items-center gap-1">
               <input
@@ -369,11 +440,21 @@ function TaskForm({ task }: { task?: Task }) {
                 {dateType === 'do'
                   ? 'Tasks with a do date of today or earlier are always High.'
                   : 'Tasks due today, tomorrow or earlier are always High.'}{' '}
-                Your pick ({PRIORITY_LABEL[priority]}) comes back if the date moves later.
+                {repeatOn
+                  ? 'After you check it off, it goes back to:'
+                  : `Your pick (${PRIORITY_LABEL[priority]}) comes back if the date moves later.`}
               </p>
+              {repeatOn && (
+                <Segmented
+                  label="Priority after checking off"
+                  value={priority}
+                  options={PRIORITY_OPTIONS}
+                  onChange={setPickedPriority}
+                />
+              )}
             </div>
           ) : (
-            <Segmented label="Priority" value={priority} options={PRIORITY_OPTIONS} onChange={setPriority} />
+            <Segmented label="Priority" value={priority} options={PRIORITY_OPTIONS} onChange={setPickedPriority} />
           )}
         </div>
 

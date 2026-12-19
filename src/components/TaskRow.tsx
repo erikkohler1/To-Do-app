@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext'
 import { useNow } from '../context/NowContext'
 import { formatDue } from '../lib/format'
 import { effectivePriority, isOverdue, PRIORITY_LABEL, priorityLockReason } from '../lib/priority'
+import { formatRepeat, isRepeating } from '../lib/repeat'
 import type { Task } from '../lib/types'
 import { Icon } from './Icon'
 import { CompleteCheckbox, OverdueTag, TimeVsEstimate } from './TaskBits'
@@ -50,6 +51,12 @@ export function TaskRow({ task, showLocation }: { task: Task; showLocation?: str
             <span className={overdue ? 'font-medium text-high' : undefined}>
               {task.date_type === 'do' ? 'Do: ' : <span className="sr-only">Due </span>}
               {formatDue(task.due_date, task.due_time, now)}
+            </span>
+          )}
+          {isRepeating(task) && (
+            <span className="inline-flex items-center gap-1">
+              <Icon name="repeat" className="h-3 w-3" />
+              {formatRepeat(task.repeat_days)}
             </span>
           )}
           {overdue && <OverdueTag />}

@@ -250,8 +250,8 @@ function SessionSummary() {
                   onClick={async () => {
                     setBusy(true)
                     try {
-                      await setTaskCompleted(task.id, true)
-                      showToast('Marked as done')
+                      const { nextDate } = await setTaskCompleted(task.id, true)
+                      if (!nextDate) showToast('Marked as done')
                       focus.dismissSummary()
                     } catch (e) {
                       showToast(friendlyError(e), 'error')

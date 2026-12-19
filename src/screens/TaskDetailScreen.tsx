@@ -13,6 +13,7 @@ import { friendlyError } from '../lib/api'
 import { locationLabel } from '../lib/folders'
 import { formatBytes, formatDue, formatFocusSeconds, formatMinutes } from '../lib/format'
 import { linkDisplayName, safeHref } from '../lib/links'
+import { formatRepeat, isRepeating } from '../lib/repeat'
 import type { Task } from '../lib/types'
 
 function DetailRow({ icon, label, children }: { icon: Parameters<typeof Icon>[0]['name']; label: string; children: React.ReactNode }) {
@@ -99,7 +100,9 @@ export function TaskDetailScreen() {
               size="lg"
               onToggle={(value) => {
                 void setTaskCompleted(task.id, value)
-                  .then(() => showToast(value ? 'Marked as done' : 'Marked as not done'))
+                  .then(({ nextDate }) => {
+                    if (!nextDate) showToast(value ? 'Marked as done' : 'Marked as not done')
+                  })
                   .catch(() => {})
               }}
             />
@@ -129,7 +132,13 @@ export function TaskDetailScreen() {
             <button
               type="button"
               className={buttonOutline}
-              onClick={() => void setTaskCompleted(task.id, true).then(() => showToast('Marked as done')).catch(() => {})}
+              onClick={() => {
+                void setTaskCompleted(task.id, true)
+                  .then(({ nextDate }) => {
+                    if (!nextDate) showToast('Marked as done')
+                  })
+                  .catch(() => {})
+              }}
             >
               <Icon name="check" className="h-4 w-4" />
               Mark as done
@@ -143,6 +152,7 @@ export function TaskDetailScreen() {
           </DetailRow>
           <DetailRow icon="calendar" label={task.due_date && task.date_type === 'do' ? 'Do' : 'Due'}>
             {task.due_date ? formatDue(task.due_date, task.due_time, now) : <span className="text-ink-subtle">No date</span>}
+            {isRepeating(task) && <span className="text-ink-muted"> · {formatRepeat(task.repeat_days)}</span>}
           </DetailRow>
           <DetailRow icon="clock" label="Estimated vs. focused">
             <span className="tabular">

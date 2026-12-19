@@ -7,6 +7,7 @@ A phone-first task tracker you can install on your iPhone's Home Screen.
 - **Focus** — a countdown or Pomodoro timer with calm landscape backgrounds; it tracks how long you actually spent on each task.
 - **Settings** — manage folders, switch light/dark mode, sign out.
 - **Forced-high rule** — anything not done and due today, tomorrow, or earlier always shows as High. If you mark the date as a "do" date (the day you plan to do it) instead of a "due" date, it only becomes High on the day itself (your own pick comes back if you move the date later). Overdue tasks get a red "Overdue" tag.
+- **Repeating tasks** — a task with a do date can repeat every so many days or weeks. It is High on that day until you check it off, then goes back to the priority you picked until the next time.
 
 Built with React + TypeScript + Vite + Tailwind CSS. Supabase handles sign-in, the database and file storage. Vercel hosts it.
 
@@ -83,7 +84,7 @@ This creates all the tables, the security rules (so each person only sees their 
 4. Paste it into the Supabase SQL Editor (**Command + V**).
 5. Click **Run** (bottom right). You should see **"Success. No rows returned"**.
    - If Supabase shows a warning about "destructive operations", that's because the file removes and recreates its own security rules so it's safe to run again. Click **Run this query**.
-6. Do the same with `supabase/migrations/20261213000000_do_dates.sql` (new query → paste → Run).
+6. Do the same with `supabase/migrations/20261213000000_do_dates.sql`, and then with `supabase/migrations/20261218000000_repeating_tasks.sql` (new query → paste → Run).
 7. Check it worked:
    - **Table Editor** should list `focus_entries`, `folders`, `task_files` and `tasks`.
    - **Storage** should show a bucket called `task-files` marked **Private**.

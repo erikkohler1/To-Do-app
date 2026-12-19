@@ -78,7 +78,7 @@ export function rowToTask(row: TaskRow): Task {
 }
 
 const TASK_COLUMNS =
-  'id, category, folder_id, name, notes, due_date, date_type, due_time, estimate_minutes, priority, links, completed_at, created_at, updated_at, task_files(id, task_id, storage_path, file_name, size_bytes, mime_type, created_at)'
+  'id, category, folder_id, name, notes, due_date, date_type, repeat_days, due_time, estimate_minutes, priority, links, completed_at, created_at, updated_at, task_files(id, task_id, storage_path, file_name, size_bytes, mime_type, created_at)'
 
 const FOLDER_COLUMNS = 'id, category, parent_id, name, created_at'
 
@@ -122,6 +122,7 @@ function inputToRow(input: TaskInput) {
     notes: input.notes,
     due_date: input.due_date,
     date_type: input.date_type,
+    repeat_days: input.repeat_days,
     due_time: input.due_date ? input.due_time : null,
     estimate_minutes: input.estimate_minutes,
     priority: input.priority,
@@ -155,6 +156,13 @@ export async function updateTaskRow(id: string, input: TaskInput): Promise<Task>
 export async function setCompleted(id: string, completedAt: string | null): Promise<void> {
   const sb = requireSupabase()
   const { error } = await sb.from('tasks').update({ completed_at: completedAt }).eq('id', id)
+  if (error) throw error
+}
+
+/** Moves a repeating task to another do date. */
+export async function setDueDate(id: string, dueDate: string): Promise<void> {
+  const sb = requireSupabase()
+  const { error } = await sb.from('tasks').update({ due_date: dueDate }).eq('id', id)
   if (error) throw error
 }
 

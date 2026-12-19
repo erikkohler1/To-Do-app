@@ -92,6 +92,7 @@ const paths = {
       <path d="M15 3h6v6M10 14L21 3" />
     </>
   ),
+  repeat: <path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" />,
   more: (
     <>
       <circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none" />

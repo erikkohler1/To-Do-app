@@ -11,6 +11,8 @@ import {
 import * as api from '../lib/api'
 import { applyFolderDelete, applyFolderMove, type MoveTarget } from '../lib/folders'
 import { localStore } from '../lib/focus/queue'
+import { formatDue } from '../lib/format'
+import { isRepeating, nextRepeatDate } from '../lib/repeat'
 import { KEYS } from '../lib/storage'
 import type { Category, Folder, Task, TaskFile, TaskInput } from '../lib/types'
 import { uuid } from '../lib/uuid'
@@ -32,7 +34,11 @@ export interface DataContextValue {
   refreshFocusTotals: () => Promise<void>
   createTask: (input: TaskInput, files: File[]) => Promise<Task>
   updateTask: (id: string, input: TaskInput, files: FileChanges) => Promise<Task>
-  setTaskCompleted: (id: string, completed: boolean) => Promise<void>
+  /**
+   * Checks a task off (or back on). A repeating task is not completed: it moves
+   * to its next do date, which is returned (and already shown to the user).
+   */
+  setTaskCompleted: (id: string, completed: boolean) => Promise<{ nextDate: string | null }>
   deleteTask: (id: string) => Promise<void>
   createFolder: (category: Category, parentId: string | null, name: string) => Promise<Folder>
   renameFolder: (id: string, name: string) => Promise<void>
@@ -40,6 +46,9 @@ export interface DataContextValue {
   deleteFolder: (id: string) => Promise<void>
   getSignedUrls: (files: TaskFile[]) => Promise<Record<string, string>>
 }
+
+/** A second tap this soon after checking off a repeating task is ignored. */
+const DOUBLE_TAP_MS = 1500
 
 export const DataContext = createContext<DataContextValue | null>(null)
 
@@ -150,10 +159,63 @@ export function DataProvider({ userId, children }: { userId: string; children: R
     [userId, replaceTask, showToast],
   )
 
+  const moveRepeatingTask = useCallback(
+    async (id: string, from: string, to: string) => {
+      const setDate = (date: string) =>
+        setTasks((list) => list.map((t) => (t.id === id ? { ...t, due_date: date } : t)))
+      setDate(to)
+      try {
+        await api.setDueDate(id, to)
+      } catch (e) {
+        setDate(from)
+        showToast(api.friendlyError(e), 'error')
+        throw e
+      }
+    },
+    [showToast],
+  )
+
+  // A repeating task's checkbox is empty again right after checking it off, so
+  // a double tap would otherwise skip a whole repeat.
+  const justRepeated = useRef(new Map<string, Promise<{ nextDate: string | null }>>())
+
+  const checkOffRepeating = useCallback(
+    (id: string, doDate: string, repeatDays: number) => {
+      const recent = justRepeated.current.get(id)
+      if (recent) return recent
+      const now = new Date()
+      const nextDate = nextRepeatDate(doDate, repeatDays, now)
+      const forget = () => justRepeated.current.delete(id)
+      const result = moveRepeatingTask(id, doDate, nextDate).then(
+        () => {
+          window.setTimeout(forget, DOUBLE_TAP_MS)
+          showToast(`Done. Next: ${formatDue(nextDate, null, now)}`, 'info', {
+            label: 'Undo',
+            onClick: () => {
+              forget()
+              void moveRepeatingTask(id, nextDate, doDate).catch(() => {})
+            },
+          })
+          return { nextDate }
+        },
+        (e: unknown) => {
+          forget()
+          throw e
+        },
+      )
+      justRepeated.current.set(id, result)
+      return result
+    },
+    [moveRepeatingTask, showToast],
+  )
+
   const setTaskCompleted = useCallback(
     async (id: string, completed: boolean) => {
       const before = tasksRef.current.find((t) => t.id === id)
-      if (!before) return
+      if (!before) return { nextDate: null }
+      if (completed && !before.completed_at && isRepeating(before)) {
+        return checkOffRepeating(id, before.due_date, before.repeat_days)
+      }
       const completedAt = completed ? new Date().toISOString() : null
       // Update the screen right away, then save; undo if the save fails.
       setTasks((list) => list.map((t) => (t.id === id ? { ...t, completed_at: completedAt } : t)))
@@ -164,8 +226,9 @@ export function DataProvider({ userId, children }: { userId: string; children: R
         showToast(api.friendlyError(e), 'error')
         throw e
       }
+      return { nextDate: null }
     },
-    [showToast],
+    [checkOffRepeating, showToast],
   )
 
   const deleteTask = useCallback(

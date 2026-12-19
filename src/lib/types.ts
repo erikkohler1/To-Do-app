@@ -53,6 +53,8 @@ export interface Task {
   due_date: string | null
   /** Whether due_date is a deadline or a planned day. */
   date_type: DateType
+  /** Repeats every this many days after being checked off (do dates only). */
+  repeat_days: number | null
   /** Local time, "HH:MM" */
   due_time: string | null
   estimate_minutes: number | null
@@ -74,6 +76,8 @@ export interface TaskInput {
   due_date: string | null
   /** Whether due_date is a deadline or a planned day. */
   date_type: DateType
+  /** Repeats every this many days after being checked off (do dates only). */
+  repeat_days: number | null
   due_time: string | null
   estimate_minutes: number | null
   priority: Priority
